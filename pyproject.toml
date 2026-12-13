@@ -24,6 +24,12 @@ dependencies = [
 dev = [
     'pytest>=7.4'
 ]
+benchmarks = [
+    'xgboost>=2.0',
+    'matplotlib>=3.7',
+    'tqdm>=4.66',
+    'jupyter>=1.0'
+]
 
 [tool.setuptools.packages.find]
 include = ['risk_informed_matching*']
