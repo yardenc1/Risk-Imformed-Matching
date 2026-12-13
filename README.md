@@ -1,176 +1,100 @@
 # Risk-Informed Matching
 
-Open-source reference implementation of **joint prognostic and propensity score matching** for observational treatment-effect estimation.
-
-The framework represents each participant with two complementary scores:
-
-- **Prognostic score**: expected untreated outcome, `r_i = E(Y_i | X_i, A_i = 0)`
-- **Propensity score**: probability of treatment, `e_i = P(A_i = 1 | X_i)`
-
-Matching then requires treated and untreated participants to be comparable on both treatment-selection propensity and baseline prognosis.
-
-This repository accompanies the methodology paper:
+Minimal open-source implementation of the methodology described in:
 
 > **Beyond Average Treatment Effects: Joint Prognostic and Propensity Score Matching for Evaluating Intervention Effectiveness and Safety in Electronic Health Records**
 
-## Why two scores?
+The method follows the same four-step flow used in the paper.
 
-Propensity-score similarity does not guarantee prognostic similarity in finite samples. Two participants can have nearly identical probabilities of receiving treatment while having very different untreated outcome risks. Risk-Informed Matching explicitly preserves both dimensions.
+## 1. Prognostic risk modeling
 
-## Core workflow
+Estimate the untreated outcome:
 
-1. Fit a prognostic model using untreated participants.
-2. Estimate treatment propensity from pretreatment covariates.
-3. Match treated participants to controls using both scores.
-4. Estimate treatment effects overall and across ordered prognostic-risk groups.
-5. Optionally summarize decile-specific effects with contiguous risk-ordered segmentation.
-6. Optionally fit a shallow post hoc surrogate tree to the prognostic-model predictions for interpretability.
+```text
+r_i = E(Y_i | X_i, A_i = 0)
+```
 
-## Supported matching strategies
+The prognostic model is trained using untreated participants only.
 
-### Joint caliper matching
+Optional interpretability: a shallow post hoc surrogate tree can be fitted to the prognostic-model predictions. The surrogate is explanatory only and is never used for matching or treatment-effect estimation.
 
-A treated participant `i` and control `j` are eligible when:
+## 2. Propensity score estimation
+
+Estimate the probability of treatment:
+
+```text
+e_i = P(A_i = 1 | X_i)
+```
+
+The treatment model uses pretreatment covariates from treated and untreated participants.
+
+## 3. Joint score matching
+
+Match treated participants to controls using both scores.
+
+Continuous caliper:
 
 ```text
 max(|e_i - e_j|, |r_i - r_j|) <= delta
 ```
 
-### Two-dimensional nearest-neighbor matching
-
-Participants are represented as:
+Two-dimensional nearest neighbor:
 
 ```text
 z_i = [standardized logit(e_i), standardized r_i]
 ```
 
-and the nearest eligible untreated participant is selected in the two-dimensional score space.
+The package also supports joint stratified matching for settings with exact calendar-time or clinical constraints.
 
-### Joint stratified matching
+## 4. Risk-group optimization
 
-Participants are assigned to risk and propensity strata and can be matched only within the same joint stratum, with optional exact constraints such as calendar month or age group.
+Order matched treated participants by prognostic risk, form deciles, and estimate treatment effects along the risk spectrum.
 
-## Post hoc surrogate interpretation
-
-For global interpretability, a shallow decision tree can be trained to mimic the full prognostic model:
+Exploratory contiguous segmentation selects the partition minimizing:
 
 ```text
-surrogate target = prognostic model prediction
+n * ln(RSS / n) + (2K - 1) * ln(n)
 ```
 
-The default public implementation uses at most four decision levels and reports fidelity using R-squared and mean absolute error. The surrogate is **not** used for matching or causal estimation.
+where `n` is the number of ordered risk bins and `K` is the number of contiguous groups.
 
-## Installation
+Outcome-informed boundaries are exploratory unless validated independently.
 
-```bash
-git clone https://github.com/yardenc1/Risk-Imformed-Matching.git
-cd Risk-Imformed-Matching
-pip install -e .
-```
+## IHDP reproducibility
 
-For development:
-
-```bash
-pip install -e '.[dev]'
-pytest
-```
-
-For the IHDP benchmark notebook:
-
-```bash
-pip install -e '.[benchmarks]'
-```
-
-## Minimal example
-
-```python
-import numpy as np
-import pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier
-from risk_informed_matching import average_treatment_effect_on_treated, estimate_scores, joint_nn_match
-
-rng = np.random.default_rng(42)
-n = 2000
-x1 = rng.normal(size = n)
-x2 = rng.normal(size = n)
-treatment_prob = 1 / (1 + np.exp(-(0.8 * x1 - 0.5 * x2)))
-treatment = rng.binomial(1, treatment_prob)
-baseline_prob = 1 / (1 + np.exp(-(-1.8 + 0.9 * x1 + 0.8 * x2)))
-outcome = rng.binomial(1, np.clip(baseline_prob - 0.05 * treatment, 0.001, 0.999))
-
-data = pd.DataFrame({
-    'x1' : x1,
-    'x2' : x2,
-    'treatment' : treatment,
-    'outcome' : outcome
-})
-
-scores = estimate_scores(
-    data = data,
-    covariates = ['x1', 'x2'],
-    treatment_col = 'treatment',
-    outcome_col = 'outcome',
-    prognostic_model = HistGradientBoostingClassifier(random_state = 42),
-    propensity_model = HistGradientBoostingClassifier(random_state = 42)
-)
-
-pairs = joint_nn_match(scores = scores, replace = False)
-att = average_treatment_effect_on_treated(data = scores, pairs = pairs, outcome_col = 'outcome')
-print(att)
-```
-
-## Reproducibility
-
-`notebooks/ihdp_reproducibility.ipynb` downloads the public 100-realization IHDP benchmark at runtime, verifies SHA-256 checksums, and compares:
+`notebooks/ihdp_reproducibility.ipynb` reproduces the public IHDP benchmark across 100 outcome realizations and compares:
 
 - PS only
 - Risk only
 - direct covariates
 - Joint PS + Risk
 
-It also reproduces prognostic-risk decile summaries and fits a four-level post hoc surrogate tree to the XGBoost prognostic score.
+The notebook follows the same four numbered steps and includes the optional post hoc surrogate tree.
 
-The IHDP data are not redistributed in this repository.
+## Installation
 
-## Repository structure
+```bash
+git clone https://github.com/yardenc1/Risk-Imformed-Matching.git
+cd Risk-Imformed-Matching
+pip install -e '.[benchmarks]'
+```
+
+## Minimal repository structure
 
 ```text
 risk_informed_matching/
-    __init__.py
-    scores.py
-    matching.py
-    effects.py
-    grouping.py
-    surrogate.py
+    step1_prognostic.py
+    step2_propensity.py
+    step3_matching.py
+    step4_risk_groups.py
 notebooks/
     ihdp_reproducibility.ipynb
-examples/
-    synthetic_demo.py
 tests/
     test_core.py
-docs/
-    methodology.md
 ```
 
-## Design principles
-
-- Use pretreatment information only.
-- Train prognostic models using untreated outcomes.
-- Keep propensity and prognostic scores as distinct coordinates.
-- Make matching rules explicit and reproducible.
-- Report the retained treated population after matching.
-- Keep surrogate models post hoc and separate from causal estimation.
-- Treat outcome-informed risk-group segmentation as exploratory unless independently validated.
-- Evaluate balance, overlap, estimation error and uncertainty, not only point estimates.
-
-## Data
-
-No private Clalit Health Services data are distributed in this repository. The package operates on user-supplied tabular data. Public benchmark data are downloaded from their upstream source at runtime.
-
-## Citation
-
-Citation metadata are provided in `CITATION.cff`. Please cite the associated methodology paper when using this framework in academic work.
+No private Clalit Health Services data are distributed in this repository.
 
 ## License
 
-MIT License. See `LICENSE`.
+MIT
