@@ -69,7 +69,21 @@ where `n = 10` and `K` is the number of groups. The penalty accounts for `K` gro
 
 Because observed treatment outcomes contribute directly to boundary selection, these segments should be treated as exploratory unless validated independently.
 
-## 6. Estimands
+## 6. Post hoc surrogate interpretation
+
+A shallow decision tree can be fitted after the prognostic model to provide a global approximation of the model's prediction function.
+
+The surrogate target is the prognostic model prediction, not the observed outcome:
+
+```text
+surrogate target = r_i
+```
+
+The default implementation restricts the tree to at most four decision levels. Fidelity to the full prognostic model is quantified using R-squared and mean absolute error between the original prognostic predictions and the surrogate predictions.
+
+The surrogate is interpretability-only. It is never used for matching, treatment-effect estimation, or replacement of the full prognostic model. Its thresholds should not be interpreted as causal or clinical decision thresholds without independent validation.
+
+## 7. Estimands
 
 For matched continuous outcomes, the average treatment effect among matched treated participants is:
 
@@ -83,7 +97,7 @@ For binary outcomes, common summaries include risk difference and risk ratio. Va
 VE = (1 - RR) * 100%
 ```
 
-## 7. Study-specific implementation
+## 8. Study-specific implementation
 
 The framework is deliberately implementation-agnostic. Different epidemiological settings may require different matching architectures:
 
