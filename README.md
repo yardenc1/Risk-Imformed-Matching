@@ -24,6 +24,7 @@ Propensity-score similarity does not guarantee prognostic similarity in finite s
 3. Match treated participants to controls using both scores.
 4. Estimate treatment effects overall and across ordered prognostic-risk groups.
 5. Optionally summarize decile-specific effects with contiguous risk-ordered segmentation.
+6. Optionally fit a shallow post hoc surrogate tree to the prognostic-model predictions for interpretability.
 
 ## Supported matching strategies
 
@@ -49,6 +50,16 @@ and the nearest eligible untreated participant is selected in the two-dimensiona
 
 Participants are assigned to risk and propensity strata and can be matched only within the same joint stratum, with optional exact constraints such as calendar month or age group.
 
+## Post hoc surrogate interpretation
+
+For global interpretability, a shallow decision tree can be trained to mimic the full prognostic model:
+
+```text
+surrogate target = prognostic model prediction
+```
+
+The default public implementation uses at most four decision levels and reports fidelity using R-squared and mean absolute error. The surrogate is **not** used for matching or causal estimation.
+
 ## Installation
 
 ```bash
@@ -62,6 +73,12 @@ For development:
 ```bash
 pip install -e '.[dev]'
 pytest
+```
+
+For the IHDP benchmark notebook:
+
+```bash
+pip install -e '.[benchmarks]'
 ```
 
 ## Minimal example
@@ -102,6 +119,19 @@ att = average_treatment_effect_on_treated(data = scores, pairs = pairs, outcome_
 print(att)
 ```
 
+## Reproducibility
+
+`notebooks/ihdp_reproducibility.ipynb` downloads the public 100-realization IHDP benchmark at runtime, verifies SHA-256 checksums, and compares:
+
+- PS only
+- Risk only
+- direct covariates
+- Joint PS + Risk
+
+It also reproduces prognostic-risk decile summaries and fits a four-level post hoc surrogate tree to the XGBoost prognostic score.
+
+The IHDP data are not redistributed in this repository.
+
 ## Repository structure
 
 ```text
@@ -111,6 +141,9 @@ risk_informed_matching/
     matching.py
     effects.py
     grouping.py
+    surrogate.py
+notebooks/
+    ihdp_reproducibility.ipynb
 examples/
     synthetic_demo.py
 tests/
@@ -126,12 +159,13 @@ docs/
 - Keep propensity and prognostic scores as distinct coordinates.
 - Make matching rules explicit and reproducible.
 - Report the retained treated population after matching.
+- Keep surrogate models post hoc and separate from causal estimation.
 - Treat outcome-informed risk-group segmentation as exploratory unless independently validated.
 - Evaluate balance, overlap, estimation error and uncertainty, not only point estimates.
 
 ## Data
 
-No private Clalit Health Services data are distributed in this repository. The package operates on user-supplied tabular data. Public benchmark examples can be added without changing the core API.
+No private Clalit Health Services data are distributed in this repository. The package operates on user-supplied tabular data. Public benchmark data are downloaded from their upstream source at runtime.
 
 ## Citation
 
