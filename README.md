@@ -83,11 +83,26 @@ The notebook follows the same five numbered steps.
 
 ## Installation
 
+External users do not need a GitHub account, Git, or repository access. Install directly from the public repository archive:
+
 ```bash
-git clone https://github.com/yardenc1/Risk-Imformed-Matching.git
-cd Risk-Imformed-Matching
-pip install -e '.[benchmarks]'
+pip install https://github.com/yardenc1/Risk-Imformed-Matching/archive/refs/heads/main.zip
 ```
+
+For the IHDP notebook dependencies:
+
+```bash
+pip install xgboost matplotlib tqdm
+```
+
+In Jupyter:
+
+```python
+%pip install https://github.com/yardenc1/Risk-Imformed-Matching/archive/refs/heads/main.zip
+%pip install xgboost matplotlib tqdm
+```
+
+Then restart the kernel and import the package.
 
 ## Minimal repository structure
 
