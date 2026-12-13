@@ -80,5 +80,6 @@ def plot_risk_segmentation(decile_effects, segmentation = None, title = 'IHDP', 
     ax.set_xticks(x)
     ax.set_xlabel('Predicted risk decile')
     ax.set_ylabel('Effect (outcome units)')
-    ax.set_title(f'{title}  |  K = {len(segmentation["groups"])}', loc = 'left', fontweight = 'bold')
+    k = len(segmentation['groups'])
+    ax.set_title(f'{title}  |  K = {k}', loc = 'left', fontweight = 'bold')
     return ax
