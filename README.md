@@ -4,7 +4,7 @@ Minimal open-source implementation of the methodology described in:
 
 > **Beyond Average Treatment Effects: Joint Prognostic and Propensity Score Matching for Evaluating Intervention Effectiveness and Safety in Electronic Health Records**
 
-The method follows the same four-step flow used in the paper.
+The repository follows the same five-step flow used in the paper.
 
 ## 1. Prognostic risk modeling
 
@@ -15,8 +15,6 @@ r_i = E(Y_i | X_i, A_i = 0)
 ```
 
 The prognostic model is trained using untreated participants only.
-
-Optional interpretability: a shallow post hoc surrogate tree can be fitted to the prognostic-model predictions. The surrogate is explanatory only and is never used for matching or treatment-effect estimation.
 
 ## 2. Propensity score estimation
 
@@ -60,6 +58,18 @@ where `n` is the number of ordered risk bins and `K` is the number of contiguous
 
 Outcome-informed boundaries are exploratory unless validated independently.
 
+## 5. Post hoc explainability
+
+Fit a shallow surrogate decision tree to the full prognostic-model predictions:
+
+```text
+surrogate target = prognostic score
+```
+
+The default implementation uses a maximum depth of 4 and reports fidelity with R-squared and mean absolute error.
+
+The surrogate is for interpretation only. It is not used for matching or treatment-effect estimation.
+
 ## IHDP reproducibility
 
 `notebooks/ihdp_reproducibility.ipynb` reproduces the public IHDP benchmark across 100 outcome realizations and compares:
@@ -69,7 +79,7 @@ Outcome-informed boundaries are exploratory unless validated independently.
 - direct covariates
 - Joint PS + Risk
 
-The notebook follows the same four numbered steps and includes the optional post hoc surrogate tree.
+The notebook follows the same five numbered steps.
 
 ## Installation
 
@@ -87,6 +97,7 @@ risk_informed_matching/
     step2_propensity.py
     step3_matching.py
     step4_risk_groups.py
+    step5_explainability.py
 notebooks/
     ihdp_reproducibility.ipynb
 tests/
