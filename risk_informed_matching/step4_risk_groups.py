@@ -52,3 +52,33 @@ def optimize_contiguous_groups(decile_effects, max_groups = 5, min_deciles_per_g
                 best = candidate
 
     return best
+
+
+def plot_risk_segmentation(decile_effects, segmentation = None, title = 'IHDP', ax = None) :
+    import matplotlib.pyplot as plt
+
+    effects = np.asarray(decile_effects, dtype = float)
+    if effects.ndim != 1 or len(effects) != 10 or not np.all(np.isfinite(effects)) :
+        raise ValueError('decile_effects must contain ten finite values')
+
+    if segmentation is None :
+        segmentation = optimize_contiguous_groups(effects)
+
+    if ax is None :
+        _, ax = plt.subplots(figsize = (7, 4.5))
+
+    x = np.arange(1, 11)
+    ax.scatter(x, effects, color = '#263746', s = 32, zorder = 3)
+    for (start, end), mean in zip(segmentation['groups'], segmentation['means']) :
+        ax.hlines(mean, start - 0.5, end + 0.5, color = '#087f70', linewidth = 2.7, zorder = 2)
+
+    for (_, end), _ in zip(segmentation['groups'][:-1], segmentation['groups'][1:]) :
+        ax.axvline(end + 0.5, color = '#b0b7bc', linestyle = ':', linewidth = 1.5)
+
+    ax.axhline(0, color = '#b38c7a', linewidth = 1)
+    ax.set_xlim(0.5, 10.5)
+    ax.set_xticks(x)
+    ax.set_xlabel('Predicted risk decile')
+    ax.set_ylabel('Effect (outcome units)')
+    ax.set_title(f'{title}  |  K = {len(segmentation["groups"])}', loc = 'left', fontweight = 'bold')
+    return ax
