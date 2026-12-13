@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from risk_informed_matching import assign_risk_deciles, average_treatment_effect_on_treated, contiguous_effect_segmentation, joint_caliper_match, joint_nn_match, joint_stratified_match
+from risk_informed_matching import assign_risk_deciles, average_treatment_effect_on_treated, contiguous_effect_segmentation, fit_surrogate_regressor, joint_caliper_match, joint_nn_match, joint_stratified_match
 
 
 def _score_frame() :
@@ -54,3 +54,12 @@ def test_segmentation() :
     assert len(result['groups']) >= 2
     assert result['groups'][0][0] == 1
     assert result['groups'][-1][1] == 10
+
+
+def test_surrogate_regressor() :
+    x = np.arange(100, dtype = float).reshape(-1, 1)
+    predictions = 0.25 * x[:, 0]
+    tree, fidelity = fit_surrogate_regressor(x, predictions, max_depth = 4, min_samples_leaf = 5, random_state = 1)
+    assert tree.get_depth() <= 4
+    assert fidelity['r2'] > 0.95
+    assert fidelity['mae'] >= 0
