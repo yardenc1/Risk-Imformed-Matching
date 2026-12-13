@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: 'If you use this software, please cite the associated methodology paper.'
+title: 'Risk-Informed Matching'
+type: software
+authors:
+  - family-names: 'Cohen'
+    given-names: 'Yarden Jordi'
+  - family-names: 'Azmon'
+    given-names: 'Tal'
+  - family-names: 'Yamin'
+    given-names: 'Dan'
+repository-code: 'https://github.com/yardenc1/Risk-Imformed-Matching'
+version: 0.1.0
+date-released: 2026-12-13
